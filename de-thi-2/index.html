@@ -32,7 +32,7 @@ svg{display:block}
 #err{color:var(--red);font-weight:600;margin:10px 0 0}
 </style>
 <section id="login"><span class="sdt">SĐT: 0799052526</span><form id="f">
-<h1>Thi thử HSK 1</h1><p><b data-ten></b> · 40 câu · 38 phút</p>
+<h1>Thi thử HSK 1</h1><p><b data-ten></b> · 40 câu · khoảng 40 phút</p>
 <label>Họ và tên<input id="ten" autocomplete="name" maxlength="60" required></label>
 <label>Ngày sinh (không bắt buộc)<input id="ns" placeholder="dd/mm/yyyy" maxlength="10" inputmode="numeric"></label>
 <label>Email (không bắt buộc)<input id="em" type="email" maxlength="80"></label>
@@ -138,11 +138,12 @@ dialog{font-size:14px}dialog h2{margin:0 0 10px;font-size:18px}dialog li{margin-
 {
 const $=i=>document.getElementById(i),D=window.DE,L='ABCDEF',KEY=D.key;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-// Thời gian từng phần (giây). Phần nghe 18 phút: hết bài nghe là giờ kiểm tra đáp án.
+// Thời gian từng phần (giây). Phần nghe = độ dài bài nghe + 5 phút kiểm tra đáp án, hết giờ là khóa và mở phần đọc.
+const AUD=D.nghe,NGHE=Math.ceil(AUD)+300,DOC=1200;
 const SEC=[
- {t:'听力',vi:'Nghe',d:1080,p:[['第一部分',[[1,5]]],['第二部分',[[6,10]]],['第三部分',[[11,15]]],['第四部分',[[16,20]]]]},
- {t:'阅读',vi:'Đọc',d:1200,p:[['第一部分',[[21,25]]],['第二部分',[[26,30]]],['第三部分',[[31,35]]],['第四部分',[[36,40]]]]}];
-const ENDS=[1080,2280],AUD=D.nghe;
+ {t:'听力',vi:'Nghe',d:NGHE,p:[['第一部分',[[1,5]]],['第二部分',[[6,10]]],['第三部分',[[11,15]]],['第四部分',[[16,20]]]]},
+ {t:'阅读',vi:'Đọc',d:DOC,p:[['第一部分',[[21,25]]],['第二部分',[[26,30]]],['第三部分',[[31,35]]],['第四部分',[[36,40]]]]}];
+const ENDS=[NGHE,NGHE+DOC];
 // Số giây xem trước câu hỏi nghe, chỉnh trong config.js. Không tính vào 30 phút nghe.
 const PREP=Number(window.GIAY_XEM_TRUOC??30);
 const IC=['<path d="M3 13v-2a7 7 0 0 1 14 0v2M3 12h3v6H4a1 1 0 0 1-1-1zM17 12h-3v6h2a1 1 0 0 0 1-1z"/>','<path d="M10 5C8 3.500 5 3.500 2 4v12c3-.5 6-.5 8 1 2-1.500 5-1.500 8-1V4c-3-.5-6-.5-8 1zm0 0v12"/>','<path d="M3 17l2-7 8-6 4 4-6 8zM3 17l6-6"/>'];
@@ -204,7 +205,7 @@ function clock(){
  const left=Math.max(0,Math.ceil(ENDS[sec]-e)),m=Math.floor(left/60);
  $('tm').textContent=`${String(m).padStart(2,'0')}:${String(left%60).padStart(2,'0')}`;
  $('tb').style.width=left/SEC[sec].d*100+'%';
- if(sec===0&&e>=AUD&&!fin){fin=true;note();toast('Bài nghe đã hết. Còn lại là giờ kiểm tra đáp án phần nghe.')}
+ if(sec===0&&e>=AUD&&!fin){fin=true;note();toast('Bài nghe đã hết. Bạn có 5 phút kiểm tra đáp án.')}
 }
 let tt=0;function toast(x){$('toast').textContent=x;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,6000)}
 
@@ -278,7 +279,7 @@ const X='<div class="act"><button class="ok" data-close>Đóng</button></div>';
 const has=n=>!!String(S.a[n]||'').trim();
 const nums=i=>SEC[i].p.flatMap(p=>p[1]).flatMap(([a,b])=>Array.from({length:b-a+1},(_,k)=>a+k));
 const DL={
- rule(){dlg(`<h2>Quy định thi</h2><ul><li>Trước khi nghe có ${PREP} giây xem trước câu hỏi, không tính vào giờ thi.</li><li>Nghe 18 phút, gồm bài nghe và giờ kiểm tra đáp án.</li><li>Đọc 20 phút.</li><li>Bài nghe chạy một lần, không dừng và không nghe lại.</li><li>Trong một phần, bạn xem và sửa câu nào cũng được.</li><li>Hết giờ phần nào, bài tự chuyển sang phần sau. Phần cũ bị khóa.</li><li>Nộp bài là kết thúc cả bài thi. Bài làm được gửi cho giáo viên, trang không hiện điểm và đáp án.</li><li>Trong lúc làm, bài được tự động gửi cho giáo viên. Thoát giữa chừng thì giáo viên vẫn nhận được phần đã làm.</li><li>Tải lại trang không làm đồng hồ dừng. Đoạn nghe đã qua không phát lại.</li></ul>`+X)},
+ rule(){dlg(`<h2>Quy định thi</h2><ul><li>Trước khi nghe có ${PREP} giây xem trước câu hỏi, không tính vào giờ thi.</li><li>Trong lúc xem trước chỉ xem được phần nghe, phần đọc chưa mở.</li><li>Nghe xong có 5 phút kiểm tra đáp án, sau đó phần nghe bị khóa và phần đọc mở ra.</li><li>Đọc 20 phút.</li><li>Bài nghe chạy một lần, không dừng và không nghe lại.</li><li>Trong một phần, bạn xem và sửa câu nào cũng được.</li><li>Hết giờ phần nào, bài tự chuyển sang phần sau. Phần cũ bị khóa.</li><li>Nộp bài là kết thúc cả bài thi. Bài làm được gửi cho giáo viên, trang không hiện điểm và đáp án.</li><li>Trong lúc làm, bài được tự động gửi cho giáo viên. Thoát giữa chừng thì giáo viên vẫn nhận được phần đã làm.</li><li>Tải lại trang không làm đồng hồ dừng. Đoạn nghe đã qua không phát lại.</li></ul>`+X)},
  tip(){dlg('<h2>Mẹo thi</h2><ul><li>Nghe: đọc trước đáp án trong lúc chờ câu tiếp theo.</li><li>Nghe: mỗi câu đọc hai lần. Lần đầu chọn đáp án, lần sau kiểm tra.</li><li>Đọc 21-35: làm câu chắc chắn trước để loại bớt lựa chọn.</li><li>Đọc 36-40: xem câu hỏi ★ trước rồi mới đọc câu trên.</li><li>Gặp câu khó, bấm sao rồi làm tiếp. Mở Phiếu trả lời để quay lại câu đó.</li></ul>'+X)},
  sheet(){const ns=nums(sec),k=ns.filter(has).length,gs=groups().filter(g=>S.s['g'+g[0]]);dlg(`<h2>Phiếu trả lời: ${SEC[sec].t}</h2><p>Đã làm ${k}/${ns.length} câu. Bấm vào số để tới câu đó.</p><div class="sheet">${ns.map(n=>`<button data-j="${n}" class="${has(n)?'d':''} ${S.s['q'+n]?'s':''}" aria-label="Câu ${n}, ${has(n)?'đã làm':'chưa làm'}${S.s['q'+n]?', có đánh dấu':''}">${n}</button>`).join('')}</div><p>Ô xanh là câu đã làm, ★ là câu đánh dấu.${gs.length?' Nhóm đánh dấu: '+gs.map(g=>g.join('-')).join(', ')+'.':''}</p>`+X)},
  font(){dlg(`<h2>Cỡ chữ</h2><div class="fz"><button data-z="-.1" aria-label="Chữ nhỏ hơn" style="font-size:16px">A-</button><output id="zo">${Math.round(S.z*100)}%</output><button data-z=".1" aria-label="Chữ to hơn" style="font-size:24px">A+</button></div>`+X)}
